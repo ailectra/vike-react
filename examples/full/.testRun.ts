@@ -94,6 +94,11 @@ function testPageNavigation_betweenWithSSRAndWithout() {
 }
 
 function testPageNavigation_titleUpdate() {
+  test('title set on the client-side upon first render without SSR', async () => {
+    await page.goto(getServerUrl() + '/without-ssr')
+    await expectTitle(await page.evaluate(() => `No SSR (${navigator.language})`))
+  })
+
   test('title update client-side page navigation', async () => {
     {
       const { title } = pages['/']

@@ -20,7 +20,10 @@ const globalObject = getGlobalObject<{
 }>('onRenderClient.tsx', {})
 
 async function onRenderClient(pageContext: PageContextClient & PageContextInternal) {
-  pageContext._headAlreadySet = pageContext.isHydration
+  const container = document.getElementById('root')!
+  // Whether the page was [Server-Side Rendered](https://vike.dev/ssr). If it wasn't, then the head settings were rendered without the values set on the client-side, e.g. by +data.client.js
+  const isSSR = pageContext.isHydration && container.innerHTML !== ''
+  pageContext._headAlreadySet = isSSR
 
   // Use case:
   // - Store hydration https://github.com/vikejs/vike-react/issues/110
@@ -37,13 +40,8 @@ async function onRenderClient(pageContext: PageContextClient & PageContextIntern
     else handleErrorExternal(err, { pageContext })
   }
 
-  const container = document.getElementById('root')!
   const { hydrateRootOptions, createRootOptions } = resolveReactOptions(pageContext)
-  if (
-    pageContext.isHydration &&
-    // Whether the page was [Server-Side Rendered](https://vike.dev/ssr).
-    container.innerHTML !== ''
-  ) {
+  if (isSSR) {
     // First render while using SSR, i.e. [hydration](https://vike.dev/hydration)
     globalObject.root = ReactDOM.hydrateRoot(container, page, {
       ...hydrateRootOptions,
@@ -75,7 +73,7 @@ async function onRenderClient(pageContext: PageContextClient & PageContextIntern
   // The user navigated away => skip the page's head and +onAfterRenderClient but keep the hydration's call that testing tools wait for
   if (pageContext.abortSignal?.aborted && !pageContext.isHydration) return
 
-  if (!pageContext.isHydration) {
+  if (!isSSR && !pageContext.abortSignal?.aborted) {
     pageContext._headAlreadySet = true
     applyHead(pageContext)
   }
